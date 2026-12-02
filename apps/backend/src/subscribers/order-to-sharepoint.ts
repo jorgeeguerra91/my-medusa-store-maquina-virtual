@@ -128,8 +128,15 @@ export default async function orderToSharePoint({
       JSON.stringify(cleanOrder, null, 2)
     )
 
-    const response = await fetch("https://ea232a82126ae3bfb7265782aa5bcf.17.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/04/workflows/ee58494952da4744b01172942ef9d762/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=uAR-_P_4uDm0rHODb17-ParDcO3AZlYjMUjlQuqNfhE", {
-      method: "POST",             
+    const flowUrl = process.env.PEDIDOS_FLOW_URL
+
+    if (!flowUrl) {
+      console.log("PEDIDOS_FLOW_URL no configurada")
+      return
+    }
+
+    const response = await fetch(flowUrl, {
+      method: "POST",
       headers: {
         "Content-Type": "application/json",
       },

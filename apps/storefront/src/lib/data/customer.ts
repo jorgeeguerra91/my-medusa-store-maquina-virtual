@@ -117,7 +117,7 @@ export async function login(_currentState: unknown, formData: FormData) {
         revalidateTag(customerCacheTag)
       })
   } catch (error) {
-    return String(error)
+    return "Correo o contraseña incorrectos"
   }
 
   try {

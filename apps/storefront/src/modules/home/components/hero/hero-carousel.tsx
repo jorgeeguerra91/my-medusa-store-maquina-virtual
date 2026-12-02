@@ -27,8 +27,7 @@ const images: {
 
 const INTERVAL_MS = 4000
 
-// Proporción del hero (ancho/alto). Más grande el segundo número = hero más bajo.
-// Celular → tablet → escritorio. Usa la proporción de tu imagen MÁS BAJITA.
+
 const ASPECT = "aspect-[16/9] sm:aspect-[16/6] lg:aspect-[16/5] lg:max-h-[520px]"
 
 export default function HeroCarousel() {

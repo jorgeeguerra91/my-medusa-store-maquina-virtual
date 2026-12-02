@@ -35,6 +35,9 @@ const BACKEND_URL = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
 const PUBLISHABLE_API_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
 const DEFAULT_REGION = process.env.NEXT_PUBLIC_DEFAULT_REGION || "dk"
 
+// Si es "true", todo el portal exige iniciar sesión (solo /account es público)
+const PORTAL_CERRADO = process.env.NEXT_PUBLIC_PORTAL_CERRADO === "true"
+
 const regionMapCache = {
   regionMap: new Map<string, HttpTypes.StoreRegion>(),
   regionMapUpdated: Date.now(),
@@ -145,6 +148,19 @@ export async function middleware(request: NextRequest) {
   const country = countryCode || DEFAULT_REGION
   const firstPathSegment = request.nextUrl.pathname.split("/")[1]?.toLowerCase()
   const urlHasCountry = firstPathSegment === country.toLowerCase()
+
+  // Portal cerrado: sin sesión solo se puede entrar a /account (login)
+  if (PORTAL_CERRADO && !request.cookies.get("_medusa_jwt")?.value) {
+    const segmentos = request.nextUrl.pathname.split("/").filter(Boolean)
+    const ruta = urlHasCountry ? segmentos.slice(1) : segmentos
+
+    if (!["account", "solicitar-acceso"].includes(ruta[0]?.toLowerCase() ?? "")) {
+      return NextResponse.redirect(
+        `${getRequestOrigin(request)}/${country}/account`,
+        307
+      )
+    }
+  }
 
   if (urlHasCountry) {
     if (!cacheIdCookie) {

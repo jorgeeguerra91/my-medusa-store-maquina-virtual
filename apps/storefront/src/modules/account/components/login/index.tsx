@@ -3,6 +3,7 @@ import ErrorMessage from "@modules/checkout/components/error-message"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
 import Input from "@modules/common/components/input"
 import { useActionState } from "react"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 const Login = () => {
   const [message, formAction] = useActionState(login, null)
@@ -46,6 +47,13 @@ const Login = () => {
           Iniciar sesion
         </SubmitButton>
       </form>
+
+      <LocalizedClientLink
+  href="/solicitar-acceso"
+  className="underline text-small-regular text-center mt-4 block"
+>
+  ¿No tienes acceso? Solicítalo aquí
+</LocalizedClientLink>
 
       <span className="text-center text-ui-fg-base text-small-regular mt-6">
         Acceso solo para usuarios autorizados de COEM.
