@@ -1,10 +1,10 @@
 "use client"
 
-import React from "react"
+import React, { useActionState, useEffect } from "react"
 import Input from "@modules/common/components/input"
-import AccountInfo from "../account-info"
+import AccountInfo from "@modules/account/components/account-info"
 import { HttpTypes } from "@medusajs/types"
-// TODO: Re-add toast notifications when Toaster component is implemented
+import { cambiarContrasena } from "@lib/data/customer"
 
 type MyInformationProps = {
   customer: HttpTypes.StoreCustomer
@@ -13,50 +13,69 @@ type MyInformationProps = {
 const ProfilePassword: React.FC<MyInformationProps> = ({ customer: _customer }) => {
   const [successState, setSuccessState] = React.useState(false)
 
-  // TODO: Add support for password updates
-  const updatePassword = async () => {
-    // TODO: Re-add toast notification when Toaster component is implemented
-    console.info("Password update is not implemented")
+  const updatePassword = async (
+    _currentState: Record<string, unknown>,
+    formData: FormData
+  ) => {
+    const actual = formData.get("old_password") as string
+    const nueva = formData.get("new_password") as string
+    const confirmar = formData.get("confirm_password") as string
+
+    if (nueva !== confirmar) {
+      return { success: false, error: "Las contraseñas nuevas no coinciden." }
+    }
+
+    if (nueva === actual) {
+      return {
+        success: false,
+        error: "La nueva contraseña debe ser distinta a la actual.",
+      }
+    }
+
+    return await cambiarContrasena(actual, nueva)
   }
+
+  const [state, formAction] = useActionState(updatePassword, {
+    error: null as string | null,
+    success: false,
+  })
 
   const clearState = () => {
     setSuccessState(false)
   }
 
+  useEffect(() => {
+    setSuccessState(state.success)
+  }, [state])
+
   return (
-    <form
-      action={updatePassword}
-      onReset={() => clearState()}
-      className="w-full"
-    >
+    <form action={formAction} className="w-full">
       <AccountInfo
-        label="Password"
-        currentInfo={
-          <span>The password is not shown for security reasons</span>
-        }
+        label="Contraseña"
+        currentInfo={<span>La contraseña no se muestra por seguridad</span>}
         isSuccess={successState}
-        isError={false}
-        errorMessage={undefined}
+        isError={!!state.error}
+        errorMessage={state.error || undefined}
         clearState={clearState}
         data-testid="account-password-editor"
       >
         <div className="grid grid-cols-2 gap-4">
           <Input
-            label="Old password"
+            label="Contraseña actual"
             name="old_password"
             required
             type="password"
             data-testid="old-password-input"
           />
           <Input
-            label="New password"
+            label="Contraseña nueva"
             type="password"
             name="new_password"
             required
             data-testid="new-password-input"
           />
           <Input
-            label="Confirm password"
+            label="Confirmar contraseña nueva"
             type="password"
             name="confirm_password"
             required

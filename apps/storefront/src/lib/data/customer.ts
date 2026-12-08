@@ -192,7 +192,8 @@ export const addCustomerAddress = async (
       return { success: true, error: null }
     })
     .catch((err) => {
-      return { success: false, error: err.toString() }
+      console.log("DIRECCION FACTURACION (crear): fallo:", err?.message || err)
+      return { success: false, error: err?.message || err.toString() }
     })
 }
 
@@ -256,9 +257,11 @@ export const updateCustomerAddress = async (
       return { success: true, error: null }
     })
     .catch((err) => {
-      return { success: false, error: err.toString() }
+      console.log("DIRECCION FACTURACION (actualizar): fallo:", err?.message || err)
+      return { success: false, error: err?.message || err.toString() }
     })
 }
+
 export async function setGoogleAuthToken(token: string) {
   await setAuthToken(token)
 
@@ -266,4 +269,32 @@ export async function setGoogleAuthToken(token: string) {
   revalidateTag(customerCacheTag)
 
   await transferCart()
+}
+
+export async function cambiarContrasena(
+  contrasenaActual: string,
+  contrasenaNueva: string
+): Promise<{ success: boolean; error: string | null }> {
+  const headers = {
+    ...(await getAuthHeaders()),
+  }
+
+  try {
+    await sdk.client.fetch("/store/cambiar-contrasena", {
+      method: "POST",
+      headers,
+      body: {
+        contrasena_actual: contrasenaActual,
+        contrasena_nueva: contrasenaNueva,
+      },
+      cache: "no-store",
+    })
+    return { success: true, error: null }
+  } catch (error: any) {
+    console.log("CAMBIO CONTRASENA: fallo:", error?.message)
+    return {
+      success: false,
+      error: error?.message || "No se pudo cambiar la contraseña.",
+    }
+  }
 }

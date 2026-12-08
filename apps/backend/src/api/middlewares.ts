@@ -1,4 +1,4 @@
-import { defineMiddlewares } from "@medusajs/framework/http"
+import { defineMiddlewares, authenticate } from "@medusajs/framework/http"
 import multer from "multer"
 
 const upload = multer({
@@ -22,6 +22,11 @@ export default defineMiddlewares({
         // @ts-ignore
         upload.single("file"),
       ],
+    },
+    {
+      matcher: "/store/cambiar-contrasena",
+      method: ["POST"],
+      middlewares: [authenticate("customer", ["session", "bearer"])],
     },
   ],
 })

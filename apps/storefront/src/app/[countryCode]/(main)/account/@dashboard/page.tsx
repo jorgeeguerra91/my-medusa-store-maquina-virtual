@@ -7,7 +7,7 @@ import { listOrders } from "@lib/data/orders"
 
 export const metadata: Metadata = {
   title: "Cuenta",
-  description: "Overview of your account activity.",
+  description: "Resumen de la actividad de tu cuenta.",
 }
 
 export default async function OverviewTemplate() {

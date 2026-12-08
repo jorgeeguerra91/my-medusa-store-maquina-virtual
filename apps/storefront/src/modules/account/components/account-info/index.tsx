@@ -88,23 +88,41 @@ const AccountInfo = ({
       </Disclosure>
 
       {/* Error state  */}
-     {state && (
-  <div className="flex flex-col gap-y-2 py-4">
-    <div>{children}</div>
+    {/* Error state  */}
+      <Disclosure>
+        <Disclosure.Panel
+          static
+          className={clx(
+            "transition-[max-height,opacity] duration-300 ease-in-out overflow-hidden",
+            {
+              "max-h-[1000px] opacity-100": isError,
+              "max-h-0 opacity-0": !isError,
+            }
+          )}
+          data-testid="error-message"
+        >
+          <Badge className="p-2 my-4" color="red">
+            <span>{errorMessage}</span>
+          </Badge>
+        </Disclosure.Panel>
+      </Disclosure>
 
-    <div className="flex items-center justify-end mt-2">
-      <Button
-        isLoading={pending}
-        className="w-full small:max-w-[140px]"
-        type="submit"
-        data-testid="save-button"
-      >
-        Guardar cambios
-      </Button>
-    </div>
-  </div>
-)}
-     
+      {state && (
+        <div className="flex flex-col gap-y-2 py-4">
+          <div>{children}</div>
+
+          <div className="flex items-center justify-end mt-2">
+            <Button
+              isLoading={pending}
+              className="w-full small:max-w-[140px]"
+              type="submit"
+              data-testid="save-button"
+            >
+              Guardar cambios
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
