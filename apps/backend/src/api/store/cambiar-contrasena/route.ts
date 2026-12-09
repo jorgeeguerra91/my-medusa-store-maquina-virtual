@@ -69,6 +69,11 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
         .json({ message: "No se pudo cambiar la contraseña." })
     }
 
+    // 3. Quitar la marca de cambio obligatorio
+    await customerService.updateCustomers(customerId, {
+      metadata: { debe_cambiar_contrasena: false },
+    })
+
     return res.json({ success: true })
   } catch (error) {
     console.log("CAMBIAR CONTRASENA: error:", error)

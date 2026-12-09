@@ -288,7 +288,11 @@ export async function cambiarContrasena(
         contrasena_nueva: contrasenaNueva,
       },
       cache: "no-store",
-    })
+})
+
+    const customerCacheTag = await getCacheTag("customers")
+    revalidateTag(customerCacheTag)
+
     return { success: true, error: null }
   } catch (error: any) {
     console.log("CAMBIO CONTRASENA: fallo:", error?.message)
