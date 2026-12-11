@@ -72,9 +72,9 @@ const ForcedPasswordChange: React.FC = () => {
         <p className="text-rose-500 text-small-regular mt-4">{state.error}</p>
       )}
 
-      <button
+  <button
         type="submit"
-        className="mt-6 px-6 py-2 bg-white text-coemColors-azulCoem border-2 border-coemColors-magentaCoem hover:bg-coemColors-magentaCoem hover:text-white"
+        className="mt-6 px-8 py-2 rounded-full bg-white text-coemColors-azulCoem border-2 border-coemColors-magentaCoem hover:bg-coemColors-magentaCoem hover:text-white transition-colors"
       >
         Guardar contraseña
       </button>

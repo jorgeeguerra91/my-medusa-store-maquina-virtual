@@ -135,6 +135,12 @@ export async function POST(
       },
     })
 
+    // Marcar al cliente para que cambie la contraseña temporal en su primer ingreso
+    const customerService = req.scope.resolve(Modules.CUSTOMER)
+    await customerService.updateCustomers(result.id, {
+      metadata: { debe_cambiar_contrasena: true },
+    })
+
     return res.json({
       success: true,
       accion: "creado",

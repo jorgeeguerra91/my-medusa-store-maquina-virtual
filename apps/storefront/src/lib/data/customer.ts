@@ -14,6 +14,7 @@ import {
   removeCartId,
   setAuthToken,
 } from "./cookies"
+import { cookies } from "next/headers"
 
 export const retrieveCustomer =
   async (): Promise<HttpTypes.StoreCustomer | null> => {
@@ -104,6 +105,27 @@ export async function signup(_currentState: unknown, formData: FormData) {
   }
 }
 
+// Guarda o borra la marca que obliga a cambiar la contraseña temporal
+async function sincronizarMarcaCambio() {
+  const cookieStore = await cookies()
+
+  try {
+    const customer = await retrieveCustomer()
+
+    if (customer?.metadata?.debe_cambiar_contrasena === true) {
+      cookieStore.set("_debe_cambiar", "1", {
+        maxAge: 60 * 60 * 24 * 7,
+        path: "/",
+        sameSite: "strict",
+      })
+    } else {
+      cookieStore.delete("_debe_cambiar")
+    }
+  } catch {
+    cookieStore.delete("_debe_cambiar")
+  }
+}
+
 export async function login(_currentState: unknown, formData: FormData) {
   const email = formData.get("email") as string
   const password = formData.get("password") as string
@@ -119,6 +141,8 @@ export async function login(_currentState: unknown, formData: FormData) {
   } catch (error) {
     return "Correo o contraseña incorrectos"
   }
+
+  await sincronizarMarcaCambio()
 
   try {
     await transferCart()
@@ -139,6 +163,8 @@ export async function signout(countryCode: string) {
 
   const cartCacheTag = await getCacheTag("carts")
   revalidateTag(cartCacheTag)
+
+  ;(await cookies()).delete("_debe_cambiar")
 
   redirect(`/${countryCode}/account`)
 }
@@ -288,10 +314,13 @@ export async function cambiarContrasena(
         contrasena_nueva: contrasenaNueva,
       },
       cache: "no-store",
-})
+    })
 
     const customerCacheTag = await getCacheTag("customers")
     revalidateTag(customerCacheTag)
+
+    // Ya cambió la contraseña temporal: se quita el bloqueo de navegación
+    ;(await cookies()).delete("_debe_cambiar")
 
     return { success: true, error: null }
   } catch (error: any) {
