@@ -3,7 +3,7 @@ import type {
   MedusaResponse,
 } from "@medusajs/framework/http"
 
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { timingSafeEqual } from "crypto"
 
 import {
@@ -12,6 +12,8 @@ import {
   updateProductVariantsWorkflow,
   batchLinkProductsToCategoryWorkflow,
   createInventoryLevelsWorkflow,
+  createPriceListsWorkflow,
+  deletePriceListsWorkflow,
   updateInventoryLevelsWorkflow,
 } from "@medusajs/medusa/core-flows"
 
@@ -26,6 +28,8 @@ type CreateProductBody = {
   referencia?: string
   fabricante?: string
   categoria?: string
+  oferta?: boolean | string
+  descuento?: number | string | null
   vigencia?: number | string
   informacion_adicional?: string
   inventario?: number | string | null
@@ -95,6 +99,8 @@ export async function POST(
       price,
       inventario,
       id_medusa,
+      oferta,
+      descuento,
     } = req.body
 
     const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
@@ -129,6 +135,27 @@ export async function POST(
     }
 
     const manageInventory = cantidadInventario !== null
+
+    // 2b. Descuento en porcentaje (vacío o 0 = sin oferta)
+    let descuentoNum: number | null = null
+
+    if (
+      descuento !== undefined &&
+      descuento !== null &&
+      String(descuento).trim() !== ""
+    ) {
+      const d = Number(String(descuento).replace(",", "."))
+
+      if (isNaN(d) || d < 0 || d > 100) {
+        return res.status(400).json({
+          success: false,
+          estado_sincronizacion: "Error",
+          error: "El descuento debe ser un número entre 0 y 100.",
+        })
+      }
+
+      descuentoNum = d
+    }
 
     // 3. Perfil de envío
     const {
@@ -377,7 +404,93 @@ export async function POST(
       }
     }
 
-    // 9. Respuesta
+    // 9. Etiqueta "oferta": solo si el campo viene en la petición
+    if (
+      descuentoNum !== null ||
+      (oferta !== undefined && oferta !== null && String(oferta).trim() !== "")
+    ) {
+      // Si viene descuento, él decide la etiqueta; si no, la columna Oferta
+      const esOferta =
+        descuentoNum !== null
+          ? descuentoNum > 0
+          : ["true", "si", "sí", "yes"].includes(
+              String(oferta).trim().toLowerCase()
+            )
+
+      const productService = req.scope.resolve(Modules.PRODUCT)
+
+      let [tag] = await productService.listProductTags({ value: "oferta" })
+
+      if (!tag && esOferta) {
+        tag = await productService.createProductTags({ value: "oferta" })
+      }
+
+      if (tag) {
+        const { data: actual } = await query.graph({
+          entity: "product",
+          fields: ["id", "tags.id"],
+          filters: { id: productId },
+        })
+
+        // Conserva las demás etiquetas y solo agrega o quita "oferta"
+        const tagIds: string[] = ((actual[0] as any)?.tags ?? [])
+          .map((t: any) => t.id)
+          .filter((id: string) => id !== tag.id)
+
+        if (esOferta) tagIds.push(tag.id)
+
+        await updateProductsWorkflow(req.scope).run({
+          input: {
+            selector: { id: productId },
+            update: { tags: tagIds.map((id) => ({ id })) },
+          },
+        } as any)
+      }
+    }
+
+    // 10. Descuento real: lista de precios de oferta (una por producto)
+    if (descuentoNum !== null) {
+      const tituloLista = `oferta-${productId}`
+
+      const { data: listas } = await query.graph({
+        entity: "price_list",
+        fields: ["id", "title"],
+        filters: { title: tituloLista },
+      })
+
+      // Se elimina la lista anterior (si existe) para recrearla limpia
+      if (listas.length) {
+        await deletePriceListsWorkflow(req.scope).run({
+          input: { ids: listas.map((l: any) => l.id) },
+        })
+      }
+
+      if (descuentoNum > 0 && variantId) {
+        const precioBase = Number(price ?? 0)
+        const precioOferta = Math.round(precioBase * (1 - descuentoNum / 100))
+
+        await createPriceListsWorkflow(req.scope).run({
+          input: {
+            price_lists_data: [
+              {
+                title: tituloLista,
+                description: `Oferta del ${descuentoNum}% (SharePoint)`,
+                status: "active",
+                prices: [
+                  {
+                    variant_id: variantId,
+                    amount: precioOferta,
+                    currency_code: "cop",
+                  },
+                ],
+              },
+            ],
+          },
+        } as any)
+      }
+    }
+
+    // 11. Respuesta
     return res.json({
       success: true,
       accion: isUpdate ? "actualizado" : "creado",

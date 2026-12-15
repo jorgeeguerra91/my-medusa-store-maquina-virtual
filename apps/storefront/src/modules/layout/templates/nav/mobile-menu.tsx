@@ -92,6 +92,10 @@ export default function MobileMenu({ categories, regions }: MobileMenuProps) {
             </div>
           </div>
 
+          <LocalizedClientLink href="/ofertas" className={linkClass}>
+            Ofertas
+          </LocalizedClientLink>
+
           <LocalizedClientLink href="/account" className={linkClass}>
             Cuenta
           </LocalizedClientLink>
