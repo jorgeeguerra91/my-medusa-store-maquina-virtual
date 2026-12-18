@@ -45,9 +45,7 @@ export default async function Nav() {
               Inicio
             </LocalizedClientLink>
             <NavCategory categories={categories} />
-            <LocalizedClientLink href="/ofertas" className={linkClass}>
-              Ofertas
-            </LocalizedClientLink>
+
             <LocalizedClientLink href="/account" className={linkClass}>
               Cuenta
             </LocalizedClientLink>

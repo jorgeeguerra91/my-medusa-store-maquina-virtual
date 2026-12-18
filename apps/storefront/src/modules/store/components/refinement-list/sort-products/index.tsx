@@ -1,5 +1,7 @@
 "use client"
 
+import { useParams, usePathname, useRouter } from "next/navigation"
+
 import FilterRadioGroup from "@modules/common/components/filter-radio-group"
 
 export type SortOptions = "price_asc" | "price_desc" | "created_at"
@@ -23,6 +25,10 @@ const sortOptions = [
     value: "price_desc",
     label: "Precio: Alto -> Bajo",
   },
+  {
+    value: "ofertas",
+    label: "Ofertas",
+  },
 ]
 
 const SortProducts = ({
@@ -30,7 +36,17 @@ const SortProducts = ({
   sortBy,
   setQueryParams,
 }: SortProductsProps) => {
+  const router = useRouter()
+  const pathname = usePathname()
+  const { countryCode } = useParams()
+
+  const enOfertas = pathname.endsWith("/ofertas")
+
   const handleChange = (value: string) => {
+    if (value === "ofertas") {
+      router.push(`/${countryCode}/ofertas`)
+      return
+    }
     setQueryParams("sortBy", value as SortOptions)
   }
 
@@ -38,7 +54,7 @@ const SortProducts = ({
     <FilterRadioGroup
       title="Ordenar por"
       items={sortOptions}
-      value={sortBy}
+      value={enOfertas ? "ofertas" : sortBy}
       handleChange={handleChange}
       data-testid={dataTestId}
     />

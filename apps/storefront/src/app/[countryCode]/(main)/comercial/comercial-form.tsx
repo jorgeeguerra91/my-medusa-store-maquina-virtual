@@ -77,7 +77,7 @@ const totalUSD = subtotalUSD + Number(impuesto)
       formData.append("file", pdfFile)
 
       const res = await fetch(
-        `${BACKEND_URL}/store/quote-from-pdf`,
+        "/api/cotizacion/analizar",
         {
           method: "POST",
           headers: {
@@ -294,7 +294,7 @@ setImpuesto(String(impuestoTotalUSD))
       }
 
       const res = await fetch(
-        `${BACKEND_URL}/store/quote-cart-test`,
+        "/api/cotizacion/carrito",
         {
           method: "POST",
           headers: {

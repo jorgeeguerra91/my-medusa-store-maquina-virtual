@@ -243,12 +243,15 @@
   display: block;
 }
 
+html,
 body {
   overflow-x: hidden;
+  max-width: 100%;
 }
 
 @supports (overflow: clip) {
-  body{
+  html,
+  body {
     overflow-x: clip;
   }
 }

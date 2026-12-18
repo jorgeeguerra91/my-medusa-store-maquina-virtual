@@ -3,6 +3,14 @@ import { redirect } from "next/navigation"
 import ComercialForm from "./comercial-form"
 import { retrieveCustomer } from "@lib/data/customer"
 
+// Lista de correos autorizados: variable COMERCIAL_EMAILS del .env del storefront
+function correosComercial() {
+  return (process.env.COMERCIAL_EMAILS || "jguerrag@coem2.co")
+    .split(",")
+    .map((c) => c.trim().toLowerCase())
+    .filter(Boolean)
+}
+
 export default async function ComercialPage() {
   const customer = await retrieveCustomer()
 
@@ -11,8 +19,8 @@ export default async function ComercialPage() {
     redirect("/co/account")
   }
 
-  // No es el usuario autorizado
-  if (customer.email !== "jguerrag@coem2.co") {
+  // No es un usuario autorizado
+  if (!correosComercial().includes(customer.email.toLowerCase())) {
     return (
       <div className="max-w-2xl mx-auto py-20 text-center">
         <h1 className="text-3xl font-bold mb-4">

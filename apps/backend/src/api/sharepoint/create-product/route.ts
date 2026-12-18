@@ -30,6 +30,7 @@ type CreateProductBody = {
   categoria?: string
   oferta?: boolean | string
   descuento?: number | string | null
+  descuento_monto?: number | string | null
   vigencia?: number | string
   informacion_adicional?: string
   inventario?: number | string | null
@@ -101,6 +102,7 @@ export async function POST(
       id_medusa,
       oferta,
       descuento,
+      descuento_monto,
     } = req.body
 
     const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
@@ -136,25 +138,65 @@ export async function POST(
 
     const manageInventory = cantidadInventario !== null
 
-    // 2b. Descuento en porcentaje (vacío o 0 = sin oferta)
-    let descuentoNum: number | null = null
+    // 2b. Descuento: porcentaje (0-100) o monto exacto en pesos.
+    // Si vienen los dos, manda el porcentaje. Si ambos vienen vacíos,
+    // no se toca la oferta que el producto ya tenga.
+    const leerNumero = (v: unknown): number | null => {
+      if (v === undefined || v === null || String(v).trim() === "") {
+        return null
+      }
+      return Number(String(v).replace(",", "."))
+    }
+
+    const descuentoNum = leerNumero(descuento)
+    const montoNum = leerNumero(descuento_monto)
 
     if (
-      descuento !== undefined &&
-      descuento !== null &&
-      String(descuento).trim() !== ""
+      descuentoNum !== null &&
+      (isNaN(descuentoNum) || descuentoNum < 0 || descuentoNum > 100)
     ) {
-      const d = Number(String(descuento).replace(",", "."))
+      return res.status(400).json({
+        success: false,
+        estado_sincronizacion: "Error",
+        error: "El descuento debe ser un número entre 0 y 100.",
+      })
+    }
 
-      if (isNaN(d) || d < 0 || d > 100) {
-        return res.status(400).json({
-          success: false,
-          estado_sincronizacion: "Error",
-          error: "El descuento debe ser un número entre 0 y 100.",
-        })
+    if (montoNum !== null && (isNaN(montoNum) || montoNum < 0)) {
+      return res.status(400).json({
+        success: false,
+        estado_sincronizacion: "Error",
+        error: "El descuento en pesos debe ser un número mayor o igual a cero.",
+      })
+    }
+
+    const precioBase = Number(price ?? 0)
+
+    // null = no tocar la oferta; true = activar; false = quitar
+    let ofertaActiva: boolean | null = null
+    let precioOferta = 0
+    let descripcionOferta = ""
+
+    if (descuentoNum !== null || montoNum !== null) {
+      if (descuentoNum !== null && descuentoNum > 0) {
+        ofertaActiva = true
+        precioOferta = Math.round(precioBase * (1 - descuentoNum / 100))
+        descripcionOferta = `Oferta del ${descuentoNum}% (SharePoint)`
+      } else if (montoNum !== null && montoNum > 0) {
+        if (montoNum >= precioBase) {
+          return res.status(400).json({
+            success: false,
+            estado_sincronizacion: "Error",
+            error:
+              "El descuento en pesos debe ser menor que el precio del producto.",
+          })
+        }
+        ofertaActiva = true
+        precioOferta = Math.round(precioBase - montoNum)
+        descripcionOferta = `Oferta de ${montoNum} COP menos (SharePoint)`
+      } else {
+        ofertaActiva = false
       }
-
-      descuentoNum = d
     }
 
     // 3. Perfil de envío
@@ -406,13 +448,14 @@ export async function POST(
 
     // 9. Etiqueta "oferta": solo si el campo viene en la petición
     if (
-      descuentoNum !== null ||
+      ofertaActiva !== null ||
       (oferta !== undefined && oferta !== null && String(oferta).trim() !== "")
     ) {
-      // Si viene descuento, él decide la etiqueta; si no, la columna Oferta
+      // Si viene descuento (porcentaje o monto), él decide la etiqueta;
+      // si no, la columna Oferta
       const esOferta =
-        descuentoNum !== null
-          ? descuentoNum > 0
+        ofertaActiva !== null
+          ? ofertaActiva
           : ["true", "si", "sí", "yes"].includes(
               String(oferta).trim().toLowerCase()
             )
@@ -449,7 +492,7 @@ export async function POST(
     }
 
     // 10. Descuento real: lista de precios de oferta (una por producto)
-    if (descuentoNum !== null) {
+    if (ofertaActiva !== null) {
       const tituloLista = `oferta-${productId}`
 
       const { data: listas } = await query.graph({
@@ -465,16 +508,13 @@ export async function POST(
         })
       }
 
-      if (descuentoNum > 0 && variantId) {
-        const precioBase = Number(price ?? 0)
-        const precioOferta = Math.round(precioBase * (1 - descuentoNum / 100))
-
+      if (ofertaActiva && variantId) {
         await createPriceListsWorkflow(req.scope).run({
           input: {
             price_lists_data: [
               {
                 title: tituloLista,
-                description: `Oferta del ${descuentoNum}% (SharePoint)`,
+                description: descripcionOferta,
                 status: "active",
                 prices: [
                   {
